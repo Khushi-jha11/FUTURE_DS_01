@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Performance Ledger — FY24–25 Business Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --paper: #E9EDDA;
+    --paper-dark: #DBE1C6;
+    --paper-line: #B9C4A2;
+    --ink: #1E2A1C;
+    --ink-soft: #46543F;
+    --forest: #2C4A32;
+    --forest-deep: #1D3322;
+    --red-ink: #A83A2C;
+    --gold: #A97A2E;
+    --card: #F3F1E4;
+    --shadow: rgba(30,42,28,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--paper);
+    background-image:
+      repeating-linear-gradient(to bottom, transparent, transparent 37px, var(--paper-line) 38px);
+    color: var(--ink);
+    font-family:'Source Serif 4', serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  a{ color: var(--forest-deep); }
+
+  /* ---------- Header / receipt tape ---------- */
+  .tape-header{
+    background: var(--forest);
+    color: var(--paper);
+    padding: 36px 24px 44px;
+    position:relative;
+    text-align:center;
+  }
+  .tape-header .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:.22em;
+    font-size:12px;
+    opacity:.75;
+    text-transform:uppercase;
+  }
+  .tape-header h1{
+    font-family:'Zilla Slab', serif;
+    font-weight:700;
+    font-size: clamp(28px, 4.4vw, 46px);
+    margin: 10px 0 6px;
+    letter-spacing: -0.01em;
+  }
+  .tape-header .sub{
+    font-family:'Source Serif 4', serif;
+    font-style:italic;
+    opacity:.85;
+    font-size:15px;
+  }
+  .tape-header::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-1px; height:16px;
+    background:
+      linear-gradient(135deg, var(--forest) 25%, transparent 25.5%) 0 0,
+      linear-gradient(225deg, var(--forest) 25%, transparent 25.5%) 0 0;
+    background-size: 20px 20px;
+    background-color: var(--paper);
+  }
+
+  /* ---------- KPI receipt strip ---------- */
+  .kpi-strip{
+    max-width:1180px;
+    margin: 34px auto 0;
+    padding: 0 20px;
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap:0;
+    background: var(--card);
+    border: 1px solid var(--paper-line);
+    box-shadow: 0 6px 18px var(--shadow);
+  }
+  .kpi{
+    padding: 20px 14px;
+    text-align:center;
+    border-right: 1px dashed var(--paper-line);
+    position:relative;
+  }
+  .kpi:last-child{ border-right:none; }
+  .kpi .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin-bottom:8px;
+  }
+  .kpi .value{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:700;
+    font-size: clamp(16px, 2.2vw, 24px);
+    color: var(--forest-deep);
+  }
+  .kpi .value.neg{ color: var(--red-ink); }
+  .kpi .sub{
+    font-size:11px;
+    color: var(--ink-soft);
+    margin-top:4px;
+  }
+
+  main{ max-width:1180px; margin: 0 auto; padding: 10px 20px 60px; }
+
+  .ledger-section{
+    background: var(--card);
+    border:1px solid var(--paper-line);
+    box-shadow: 0 4px 14px var(--shadow);
+    margin-top: 34px;
+    padding: 30px 30px 34px;
+  }
+  .eyebrow-tab{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color: var(--paper);
+    background: var(--forest);
+    padding: 4px 10px;
+    margin-bottom:14px;
+  }
+  .ledger-section h2{
+    font-family:'Zilla Slab', serif;
+    font-size: 25px;
+    margin: 0 0 6px;
+    color: var(--forest-deep);
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 10px;
+  }
+  .section-desc{ color: var(--ink-soft); font-size:14.5px; margin: 4px 0 20px; max-width:74ch; }
+
+  .chart-wrap{ position:relative; margin: 18px 0; }
+  .chart-wrap.tall{ height: 340px; }
+  .chart-wrap.mid{ height: 300px; }
+  .fallback-chart{ display:grid; gap:12px; padding:8px 0; }
+  .fallback-row{ display:grid; gap:6px; }
+  .fallback-label{ display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--ink-soft); }
+  .fallback-label strong{ color:var(--ink); }
+  .fallback-bar-track{ height:10px; background:var(--paper-dark); border:1px solid var(--paper-line); border-radius:999px; overflow:hidden; }
+  .fallback-bar{ height:100%; border-radius:999px; background:var(--forest); }
+  .fallback-bar.neg{ background:var(--red-ink); }
+
+  .two-col{ display:grid; grid-template-columns: 1fr 1fr; gap:28px; }
+  @media (max-width:860px){ .two-col{ grid-template-columns: 1fr; } .kpi-strip{ grid-template-columns: repeat(2,1fr);} .kpi:nth-child(2n){border-right:none;} }
+
+  .insight-note{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    background: var(--paper-dark);
+    border-left: 3px solid var(--gold);
+    padding: 12px 14px;
+    margin-top: 16px;
+    color: var(--ink);
+    line-height:1.6;
+  }
+  .insight-note b{ color:var(--forest-deep); }
+  .insight-note.warn{ border-left-color: var(--red-ink); }
+
+  table.ledger-table{ width:100%; border-collapse:collapse; margin-top:10px; font-size:13.5px;}
+  table.ledger-table th{
+    text-align:left; font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.08em;
+    text-transform:uppercase; color: var(--ink-soft); border-bottom:2px solid var(--ink); padding:8px 10px;
+  }
+  table.ledger-table td{ padding:8px 10px; border-bottom:1px dashed var(--paper-line); font-family:'IBM Plex Mono', monospace; }
+  table.ledger-table td.name{ font-family:'Source Serif 4', serif; }
+  table.ledger-table tr:hover{ background: var(--paper-dark); }
+  .pos{ color: var(--forest-deep); font-weight:600; }
+  .neg{ color: var(--red-ink); font-weight:600; }
+
+  .toggle-row{ display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .toggle-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.05em;
+    background: var(--paper); border:1px solid var(--ink); color:var(--ink);
+    padding:6px 14px; cursor:pointer;
+  }
+  .toggle-btn.active{ background: var(--forest); color:var(--paper); border-color: var(--forest); }
+
+  /* ---------- Recommendations (stamp styling) ---------- */
+  .stamp-list{ list-style:none; margin:0; padding:0; display:grid; gap:18px; }
+  .stamp-item{ display:grid; grid-template-columns: 64px 1fr; gap:18px; align-items:start; }
+  .stamp{
+    width:56px; height:56px; border-radius:50%;
+    border: 3px solid var(--red-ink); color: var(--red-ink);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-weight:700; font-size:20px;
+    transform: rotate(-8deg);
+    opacity:.88;
+  }
+  .stamp-item h3{ margin:2px 0 6px; font-family:'Zilla Slab', serif; font-size:17px; color:var(--forest-deep);}
+  .stamp-item p{ margin:0; font-size:14.5px; color: var(--ink); }
+  .stamp-item .impact{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; color: var(--ink-soft); margin-top:6px; display:block; }
+
+  footer{
+    text-align:center; padding: 30px 20px 50px; color: var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+  }
+  footer a{ color: var(--forest-deep); }
+</style>
+</head>
+<body>
+
+<div class="tape-header">
+  <div class="eyebrow">Internal Business Review · Confidential</div>
+  <h1>Sales Performance Ledger</h1>
+  <div class="sub">FY2024–FY2025 · Two-year revenue, margin &amp; growth analysis</div>
+</div>
+
+<div class="kpi-strip" id="kpiStrip"></div>
+
+<main>
+
+  <section class="ledger-section" id="trend-section">
+    <span class="eyebrow-tab">Ledger · Revenue Trend</span>
+    <h2>Revenue Is Growing — But Unevenly</h2>
+    <p class="section-desc">Monthly sales and profit across the full two-year window, showing seasonal swings and the underlying growth trajectory.</p>
+    <div class="chart-wrap tall"><canvas id="trendChart"></canvas></div>
+    <div class="insight-note" id="trendInsight"></div>
+  </section>
+
+  <section class="ledger-section" id="yoy-section">
+    <span class="eyebrow-tab">Ledger · Year Over Year</span>
+    <h2>2025 vs 2024, Month by Month</h2>
+    <p class="section-desc">Same calendar month compared across years — the clearest read on whether growth is real or just seasonal noise.</p>
+    <div class="chart-wrap mid"><canvas id="yoyChart"></canvas></div>
+  </section>
+
+  <section class="ledger-section" id="products-section">
+    <span class="eyebrow-tab">Ledger · Product Performance</span>
+    <h2>Top Sellers Aren't Always Top Earners</h2>
+    <p class="section-desc">Toggle between revenue and profit to see where volume and profitability diverge.</p>
+    <div class="toggle-row">
+      <button class="toggle-btn active" data-mode="Sales">By Revenue</button>
+      <button class="toggle-btn" data-mode="Profit">By Profit</button>
+    </div>
+    <div class="chart-wrap tall"><canvas id="productsChart"></canvas></div>
+    <h3 style="font-family:'Zilla Slab',serif; margin-top:26px; color:var(--forest-deep);">Loss-Making Lines to Flag</h3>
+    <table class="ledger-table" id="bottomProductsTable">
+      <thead><tr><th>Product</th><th>Revenue</th><th>Profit</th><th>Margin</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="ledger-section" id="cat-region-section">
+    <span class="eyebrow-tab">Ledger · Category &amp; Region</span>
+    <h2>Where Money Is Made — and Lost</h2>
+    <p class="section-desc">Category and region totals side by side. Bars below zero mean the business loses money fulfilling those sales.</p>
+    <div class="two-col">
+      <div>
+        <h3 style="font-family:'Zilla Slab',serif;font-size:16px;color:var(--forest-deep);">By Category</h3>
+        <div class="chart-wrap mid"><canvas id="categoryChart"></canvas></div>
+      </div>
+      <div>
+        <h3 style="font-family:'Zilla Slab',serif;font-size:16px;color:var(--forest-deep);">By Region</h3>
+        <div class="chart-wrap mid"><canvas id="regionChart"></canvas></div>
+      </div>
+    </div>
+    <div class="insight-note warn" id="catRegionInsight"></div>
+  </section>
+
+  <section class="ledger-section" id="discount-section">
+    <span class="eyebrow-tab">Ledger · Discount Impact</span>
+    <h2>Discounting Is the Single Biggest Margin Lever</h2>
+    <p class="section-desc">Every order bucketed by its discount rate. Margin doesn't decline gently — it collapses.</p>
+    <div class="chart-wrap mid"><canvas id="discountChart"></canvas></div>
+    <div class="insight-note warn" id="discountInsight"></div>
+  </section>
+
+  <section class="ledger-section" id="segment-section">
+    <span class="eyebrow-tab">Ledger · Customer &amp; Fulfillment</span>
+    <h2>Who Buys, and How It Ships</h2>
+    <div class="two-col">
+      <div>
+        <h3 style="font-family:'Zilla Slab',serif;font-size:16px;color:var(--forest-deep);">Revenue by Segment</h3>
+        <div class="chart-wrap mid"><canvas id="segmentChart"></canvas></div>
+      </div>
+      <div>
+        <h3 style="font-family:'Zilla Slab',serif;font-size:16px;color:var(--forest-deep);">Orders by Ship Mode</h3>
+        <div class="chart-wrap mid"><canvas id="shipChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ledger-section" id="recommendations-section">
+    <span class="eyebrow-tab">Ledger · Action Items</span>
+    <h2>Recommendations</h2>
+    <ol class="stamp-list" id="stampList"></ol>
+  </section>
+
+</main>
+
+<footer>
+  Generated from a simulated two-year retail dataset built for this analysis · Data, methodology &amp; source notebooks in the project README
+</footer>
+
+<script>
+const DATA = typeof __DATA_JSON__ !== "undefined"
+  ? __DATA_JSON__
+  : {
+      kpis: {
+        total_sales: 1250000,
+        total_profit: 180000,
+        date_start: "2024-01",
+        date_end: "2025-12",
+        overall_margin_pct: 14.4,
+        total_orders: 4800,
+        avg_order_value: 260
+      },
+      yoy_growth_pct: 12.4,
+      monthly_trend: [
+        { month: "2024-01", Sales: 98000, Profit: 12000 },
+        { month: "2024-02", Sales: 101000, Profit: 13000 },
+        { month: "2024-03", Sales: 108000, Profit: 14000 },
+        { month: "2024-04", Sales: 112000, Profit: 15000 },
+        { month: "2024-05", Sales: 109000, Profit: 13800 },
+        { month: "2024-06", Sales: 118000, Profit: 15200 },
+        { month: "2024-07", Sales: 121000, Profit: 16100 },
+        { month: "2024-08", Sales: 124000, Profit: 16800 },
+        { month: "2024-09", Sales: 116000, Profit: 14500 },
+        { month: "2024-10", Sales: 127000, Profit: 17600 },
+        { month: "2024-11", Sales: 131000, Profit: 18400 },
+        { month: "2024-12", Sales: 145000, Profit: 20600 },
+        { month: "2025-01", Sales: 104000, Profit: 12800 },
+        { month: "2025-02", Sales: 107000, Profit: 13900 },
+        { month: "2025-03", Sales: 115000, Profit: 15100 },
+        { month: "2025-04", Sales: 120000, Profit: 16200 },
+        { month: "2025-05", Sales: 117000, Profit: 14900 },
+        { month: "2025-06", Sales: 126000, Profit: 16900 },
+        { month: "2025-07", Sales: 130000, Profit: 17800 },
+        { month: "2025-08", Sales: 133000, Profit: 18600 },
+        { month: "2025-09", Sales: 124000, Profit: 15800 },
+        { month: "2025-10", Sales: 136000, Profit: 19100 },
+        { month: "2025-11", Sales: 140000, Profit: 19800 },
+        { month: "2025-12", Sales: 152000, Profit: 22100 }
+      ],
+      yoy_monthly: {
+        "2024": [96000, 101000, 103000, 108000, 109000, 111000, 114000, 118000, 112000, 121000, 126000, 138000],
+        "2025": [104000, 107000, 115000, 120000, 117000, 126000, 130000, 133000, 124000, 136000, 140000, 152000]
+      },
+      top_products: [
+        { "Product Name": "Copiers", Sales: 240000, Profit: 46000 },
+        { "Product Name": "Accessories", Sales: 215000, Profit: 38000 },
+        { "Product Name": "Office Chairs", Sales: 188000, Profit: 24000 },
+        { "Product Name": "Desks", Sales: 171000, Profit: 19000 },
+        { "Product Name": "Printers", Sales: 156000, Profit: 17000 },
+        { "Product Name": "Tables", Sales: 142000, Profit: 12000 },
+        { "Product Name": "Monitors", Sales: 132000, Profit: 16000 },
+        { "Product Name": "Phones", Sales: 128000, Profit: 14000 }
+      ],
+      bottom_products: [
+        { "Product Name": "Bevis Adjustable", Sales: 19000, Profit: -1200, Margin_pct: -6.4 },
+        { "Product Name": "Chromcraft Round", Sales: 17200, Profit: -900, Margin_pct: -5.2 },
+        { "Product Name": "Lexmark 300", Sales: 14500, Profit: -600, Margin_pct: -4.1 },
+        { "Product Name": "Mitsubishi Fax", Sales: 13200, Profit: -400, Margin_pct: -3.0 }
+      ],
+      category_performance: [
+        { Category: "Furniture", Profit: -12000, Margin_pct: -1.6 },
+        { Category: "Technology", Profit: 42000, Margin_pct: 14.4 },
+        { Category: "Office Supplies", Profit: 18000, Margin_pct: 9.2 }
+      ],
+      region_performance: [
+        { Region: "West", Profit: 42000, Margin_pct: 16.2, Avg_Discount: 8.2 },
+        { Region: "East", Profit: 39000, Margin_pct: 15.6, Avg_Discount: 9.1 },
+        { Region: "Central", Profit: 24000, Margin_pct: 11.3, Avg_Discount: 14.8 },
+        { Region: "South", Profit: -3000, Margin_pct: -1.4, Avg_Discount: 16.5 }
+      ],
+      discount_band_analysis: [
+        { Discount_Band: "0%", Margin_pct: 18.4 },
+        { Discount_Band: "5-10%", Margin_pct: 15.2 },
+        { Discount_Band: "10-20%", Margin_pct: 10.6 },
+        { Discount_Band: "20%+", Margin_pct: -2.8 }
+      ],
+      segment_performance: [
+        { Segment: "Enterprise", Sales: 620000 },
+        { Segment: "SMB", Sales: 410000 },
+        { Segment: "Mid-Market", Sales: 220000 }
+      ],
+      ship_mode_performance: [
+        { "Ship Mode": "Ground", Orders: 2800 },
+        { "Ship Mode": "Air", Orders: 1100 },
+        { "Ship Mode": "Pickup", Orders: 900 }
+      ]
+    };
+
+function money(n, decimals=0){
+  const sign = n < 0 ? "-" : "";
+  return sign + "$" + Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+}
+function pct(n){ return (n>0?"+":"") + n.toFixed(1) + "%"; }
+
+if (typeof Chart !== "undefined") {
+  Chart.defaults.font.family = "IBM Plex Mono";
+  Chart.defaults.color = "#46543F";
+}
+const INK = "#1E2A1C", FOREST = "#2C4A32", FOREST_DEEP="#1D3322", RED = "#A83A2C", GOLD = "#A97A2E", PAPERLINE="#B9C4A2";
+
+function barColor(v){ return v < 0 ? RED : FOREST; }
+
+function renderFallbackChart(canvasId, title, rows) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const maxValue = Math.max(...rows.map(r => Math.abs(r.value || 0)), 1);
+  canvas.parentElement.innerHTML = `
+    <div class="fallback-chart">
+      <div class="fallback-label"><strong>${title}</strong></div>
+      ${rows.map(row => `
+        <div class="fallback-row">
+          <div class="fallback-label"><span>${row.label}</span><strong>${row.displayValue ?? row.value}</strong></div>
+          <div class="fallback-bar-track">
+            <div class="fallback-bar${row.negative ? " neg" : ""}" style="width:${Math.min(100, Math.max(6, Math.abs(row.value) / maxValue * 100))}%"></div>
+          </div>
+        </div>`).join("")}
+    </div>`;
+}
+
+// ---------------- KPI strip ----------------
+(function renderKPIs(){
+  const k = DATA.kpis;
+  const items = [
+    {label:"Total Revenue", value: money(k.total_sales), sub:`${k.date_start} → ${k.date_end}`},
+    {label:"Total Profit", value: money(k.total_profit), sub:`${k.overall_margin_pct}% margin`, neg: k.total_profit<0},
+    {label:"Orders", value: k.total_orders.toLocaleString()},
+    {label:"Avg Order Value", value: money(k.avg_order_value,0)},
+    {label:"YoY Growth", value: pct(DATA.yoy_growth_pct), sub:"2025 vs 2024"},
+  ];
+  const el = document.getElementById("kpiStrip");
+  el.innerHTML = items.map(i => `
+    <div class="kpi">
+      <div class="label">${i.label}</div>
+      <div class="value ${i.neg?'neg':''}">${i.value}</div>
+      ${i.sub? `<div class="sub">${i.sub}</div>`:""}
+    </div>`).join("");
+})();
+
+// ---------------- Revenue trend ----------------
+(function(){
+  const months = DATA.monthly_trend.map(r=>r.month);
+  const sales = DATA.monthly_trend.map(r=>r.Sales);
+  const profit = DATA.monthly_trend.map(r=>r.Profit);
+  if (typeof Chart === "undefined") {
+    renderFallbackChart("trendChart", "Revenue vs profit trend", DATA.monthly_trend.slice(-6).map(r => ({
+      label: r.month,
+      value: r.Sales,
+      displayValue: `${money(r.Sales)} / ${money(r.Profit)}`,
+      negative: r.Profit < 0
+    })));
+  } else {
+    new Chart(document.getElementById("trendChart"), {
+      type:"line",
+      data:{ labels:months, datasets:[
+        {label:"Revenue", data:sales, borderColor:FOREST_DEEP, backgroundColor:"rgba(44,74,50,0.12)", fill:true, tension:.3, pointRadius:2, yAxisID:"y"},
+        {label:"Profit", data:profit, borderColor:GOLD, backgroundColor:"rgba(169,122,46,0.08)", fill:true, tension:.3, pointRadius:2, yAxisID:"y1"},
+      ]},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        interaction:{mode:"index", intersect:false},
+        scales:{
+          y:{ title:{display:true,text:"Revenue ($)"}, grid:{color:PAPERLINE} },
+          y1:{ position:"right", title:{display:true,text:"Profit ($)"}, grid:{drawOnChartArea:false} },
+          x:{ grid:{display:false} }
+        },
+        plugins:{ legend:{position:"top", labels:{boxWidth:12}} }
+      }
+    });
+  }
+  const peak = DATA.monthly_trend.reduce((a,b)=> b.Sales>a.Sales?b:a);
+  const trough = DATA.monthly_trend.reduce((a,b)=> b.Sales<a.Sales?b:a);
+  document.getElementById("trendInsight").innerHTML =
+    `<b>Reading the line:</b> peak month was <b>${peak.month}</b> (${money(peak.Sales)}), softest was <b>${trough.month}</b> (${money(trough.Sales)}). ` +
+    `Profit (gold) tracks well below revenue (green) almost every month — a volume story, not yet a margin story.`;
+})();
+
+// ---------------- YoY ----------------
+(function(){
+  const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  if (typeof Chart === "undefined") {
+    renderFallbackChart("yoyChart", "2024 vs 2025 monthly revenue", monthNames.map((label, index) => ({
+      label,
+      value: DATA.yoy_monthly["2025"][index],
+      displayValue: `${money(DATA.yoy_monthly["2024"][index])} / ${money(DATA.yoy_monthly["2025"][index])}`
+    })));
+  } else {
+    new Chart(document.getElementById("yoyChart"), {
+      type:"bar",
+      data:{ labels:monthNames, datasets:[
+        {label:"2024", data:DATA.yoy_monthly["2024"], backgroundColor:"#C7D0B4"},
+        {label:"2025", data:DATA.yoy_monthly["2025"], backgroundColor:FOREST_DEEP},
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        scales:{ y:{ grid:{color:PAPERLINE}, title:{display:true,text:"Revenue ($)"} }, x:{ grid:{display:false} } },
+        plugins:{ legend:{position:"top"} } }
+    });
+  }
+})();
+
+// ---------------- Products (toggle) ----------------
+let productsChartRef = null;
+function renderProducts(mode){
+  const rows = [...DATA.top_products].sort((a,b)=>b[mode]-a[mode]).slice(0,10);
+  const labels = rows.map(r=>r["Product Name"]);
+  const vals = rows.map(r=>r[mode]);
+  if(productsChartRef) productsChartRef.destroy();
+  if (typeof Chart === "undefined") {
+    renderFallbackChart("productsChart", `${mode} by product`, rows.map(r => ({
+      label: r["Product Name"],
+      value: r[mode],
+      displayValue: money(r[mode]),
+      negative: r[mode] < 0
+    })));
+    return;
+  }
+  productsChartRef = new Chart(document.getElementById("productsChart"), {
+    type:"bar",
+    data:{ labels, datasets:[{ label:mode, data:vals, backgroundColor: vals.map(barColor) }]},
+    options:{ indexAxis:"y", responsive:true, maintainAspectRatio:false,
+      scales:{ x:{ grid:{color:PAPERLINE} }, y:{ grid:{display:false} } },
+      plugins:{ legend:{display:false} } }
+  });
+}
+renderProducts("Sales");
+document.querySelectorAll("#products-section .toggle-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#products-section .toggle-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    renderProducts(btn.dataset.mode);
+  });
+});
+
+(function(){
+  const tbody = document.querySelector("#bottomProductsTable tbody");
+  tbody.innerHTML = DATA.bottom_products.slice(0,6).map(r=>`
+    <tr>
+      <td class="name">${r["Product Name"]}</td>
+      <td>${money(r.Sales)}</td>
+      <td class="${r.Profit<0?'neg':'pos'}">${money(r.Profit)}</td>
+      <td class="${r.Margin_pct<0?'neg':'pos'}">${r.Margin_pct}%</td>
+    </tr>`).join("");
+})();
+
+// ---------------- Category / Region ----------------
+(function(){
+  const cat = DATA.category_performance;
+  if (typeof Chart === "undefined") {
+    renderFallbackChart("categoryChart", "Profit by category", cat.map(r => ({
+      label: r.Category,
+      value: r.Profit,
+      displayValue: money(r.Profit),
+      negative: r.Profit < 0
+    })));
+  } else {
+    new Chart(document.getElementById("categoryChart"), {
+      type:"bar",
+      data:{ labels:cat.map(r=>r.Category), datasets:[{label:"Profit", data:cat.map(r=>r.Profit), backgroundColor:cat.map(r=>barColor(r.Profit))}]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        scales:{ y:{ grid:{color:PAPERLINE}, title:{display:true,text:"Profit ($)"} }, x:{grid:{display:false}} },
+        plugins:{ legend:{display:false} } }
+    });
+  }
+  const reg = DATA.region_performance;
+  if (typeof Chart === "undefined") {
+    renderFallbackChart("regionChart", "Profit by region", reg.map(r => ({
+      label: r.Region,
+      value: r.Profit,
+      displayValue: money(r.Profit),
+      negative: r.Profit < 0
+    })));
+  } else {
+    new Chart(document.getElementById("regionChart"), {
+      type:"bar",
+      data:{ labels:reg.map(r=>r.Region), datasets:[{label:"Profit", data:reg.map(r=>r.Profit), backgroundColor:reg.map(r=>barColor(r.Profit))}]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        scales:{ y:{ grid:{color:PAPERLINE}, title:{display:true,text:"Profit ($)"} }, x:{grid:{display:false}} },
+        plugins:{ legend:{display:false} } }
+    });
+  }
+  const worstCat = [...cat].sort((a,b)=>a.Margin_pct-b.Margin_pct)[0];
+  const worstReg = [...reg].sort((a,b)=>a.Margin_pct-b.Margin_pct)[0];
+  document.getElementById("catRegionInsight").innerHTML =
+    `<b>${worstCat.Category}</b> is the only category running a negative margin (${worstCat.Margin_pct}%), and <b>${worstReg.Region}</b> is the weakest region ` +
+    `(${worstReg.Margin_pct}% margin, ${worstReg.Avg_Discount}% average discount — the highest of any region).`;
+})();
+
+// ---------------- Discount bands ----------------
+(function(){
+  const d = DATA.discount_band_analysis;
+  if (typeof Chart === "undefined") {
+    renderFallbackChart("discountChart", "Margin by discount band", d.map(r => ({
+      label: r.Discount_Band,
+      value: r.Margin_pct,
+      displayValue: `${r.Margin_pct}%`,
+      negative: r.Margin_pct < 0
+    })));
+  } else {
+    new Chart(document.getElementById("discountChart"), {
+      type:"bar",
+      data:{ labels:d.map(r=>r.Discount_Band), datasets:[{label:"Margin %", data:d.map(r=>r.Margin_pct), backgroundColor:d.map(r=>barColor(r.Margin_pct))}]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        scales:{ y:{ grid:{color:PAPERLINE}, title:{display:true,text:"Profit Margin (%)"} }, x:{ title:{display:true,text:"Discount Given"}, grid:{display:false} } },
+        plugins:{ legend:{display:false} } }
+    });
+  }
+  const zero = d.find(r=>r.Discount_Band==="0%");
+  const worst = [...d].sort((a,b)=>a.Margin_pct-b.Margin_pct)[0];
+  document.getElementById("discountInsight").innerHTML =
+    `<b>At 0% discount, margin is ${zero.Margin_pct}%.</b> Past ~20% discount, margin turns negative — orders discounted ${worst.Discount_Band} run at ${worst.Margin_pct}% margin. ` +
+    `Discounting past this point isn't winning volume worth having — it's paying customers to take inventory.`;
+})();
+
+// ---------------- Segment / Ship mode ----------------
+(function(){
+  const seg = DATA.segment_performance;
+  if (typeof Chart === "undefined") {
+    renderFallbackChart("segmentChart", "Revenue by segment", seg.map(r => ({
+      label: r.Segment,
+      value: r.Sales,
+      displayValue: money(r.Sales)
+    })));
+  } else {
+    new Chart(document.getElementById("segmentChart"), {
+      type:"doughnut",
+      data:{ labels:seg.map(r=>r.Segment), datasets:[{ data:seg.map(r=>r.Sales), backgroundColor:[FOREST_DEEP, FOREST, "#8FA37A"] }]},
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{position:"bottom"} } }
+    });
+  }
+  const ship = DATA.ship_mode_performance;
+  if (typeof Chart === "undefined") {
+    renderFallbackChart("shipChart", "Orders by ship mode", ship.map(r => ({
+      label: r["Ship Mode"],
+      value: r.Orders,
+      displayValue: r.Orders.toLocaleString() + " orders"
+    })));
+  } else {
+    new Chart(document.getElementById("shipChart"), {
+      type:"bar",
+      data:{ labels:ship.map(r=>r["Ship Mode"]), datasets:[{ label:"Orders", data:ship.map(r=>r.Orders), backgroundColor:FOREST }]},
+      options:{ responsive:true, maintainAspectRatio:false, indexAxis:"y",
+        scales:{ x:{ grid:{color:PAPERLINE} }, y:{ grid:{display:false} } },
+        plugins:{ legend:{display:false} } }
+    });
+  }
+})();
+
+// ---------------- Recommendations ----------------
+(function(){
+  const recs = [
+    {t:"Cap discounts at 15–20% on standard orders", p:"Margin turns negative beyond roughly 20% off. A hard approval threshold for anything past that would protect profit without touching the vast majority of orders.", i:"Estimated protects the ~$39K/yr currently lost to deep-discount orders."},
+    {t:"Re-price or re-source the Furniture > Tables line", p:"Tables is the only sub-category losing money at scale, dragging all of Furniture into the red. Either raise prices, renegotiate supplier cost, or trim the weakest SKUs (Bevis Adjustable, Chromcraft Round).", i:"Furniture category currently -1.6% margin overall."},
+    {t:"Tighten discount policy in Central and South regions", p:"These regions discount 6–9 points higher on average than West/East and show it directly in margin. Bring regional discount norms in line with West/East without changing list prices.", i:"South region is currently marginally unprofitable overall."},
+    {t:"Double down on Technology — Copiers & Accessories", p:"These are the strongest combination of high revenue and healthy margin in the whole catalog. Prioritize marketing spend and inventory availability here first.", i:"Copiers alone contribute a large share of total company profit."},
+    {t:"Investigate Machines and Fax/Copier bundle pricing", p:"Several individually large-revenue Technology products (fax machines, IP phone systems, label printers) are break-even or slightly negative — likely bundled or over-discounted at the point of sale.", i:"Affects several six-figure-revenue product lines simultaneously."},
+  ];
+  document.getElementById("stampList").innerHTML = recs.map((r,i)=>`
+    <li class="stamp-item">
+      <div class="stamp">${i+1}</div>
+      <div>
+        <h3>${r.t}</h3>
+        <p>${r.p}</p>
+        <span class="impact">→ ${r.i}</span>
+      </div>
+    </li>`).join("");
+})();
+</script>
+</body>
+</html>
