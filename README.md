@@ -1,4 +1,4 @@
-# FUTURE_DS_02 - Business Sales Analysis Dashboard
+Business Sales Analysis Dashboard
 
 ## 📌 Project Overview
 
